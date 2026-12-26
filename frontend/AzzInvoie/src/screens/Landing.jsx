@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
+import { todayISO } from '../lib/gst'
 import { A, go } from '../lib/router'
 import { Button, Icon } from '../components/ui'
 import { APP_DOWNLOAD_URL } from '../lib/site'
+import { statsApi } from '../lib/api'
 import './landing.css'
 
 const FEATURES = [
@@ -46,6 +48,54 @@ function Download({ variant = 'card' }) {
       {busy ? <span className="land__spin" aria-hidden="true" /> : <Icon name="download" size={18} />}
       <span role="status">{busy ? 'Starting download…' : 'Download Android app'}</span>
     </a>
+  )
+}
+
+const STATS_KEY = 'azz.stats'
+const STATS = [
+  { key: 'invoices', label: 'Invoices made' },
+  { key: 'today', label: 'Made today' },
+  { key: 'users', label: 'Users' },
+]
+
+// The browser's last answer is shown at once, then replaced by the server's.
+function useStats() {
+  const [stats, setStats] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STATS_KEY))
+      // "today" from an earlier day would be wrong.
+      return saved && saved.day !== todayISO() ? { ...saved, today: null } : saved
+    } catch { return null }
+  })
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    const load = () => statsApi().then((s) => {
+      if (!alive) return
+      setStats(s)
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(s)) } catch { /* only a convenience */ }
+    }).catch(() => { if (alive) setFailed(true) })
+    load()
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') load() }, 60000)
+    return () => { alive = false; clearInterval(timer) }
+  }, [])
+
+  return { stats, hidden: failed && !stats }
+}
+
+function Stats() {
+  const { stats, hidden } = useStats()
+  if (hidden) return null // never show made-up or empty numbers
+  return (
+    <dl className="land__stats">
+      {STATS.map(({ key, label }) => (
+        <div key={key}>
+          <dt>{label}</dt>
+          <dd className="fig">{typeof stats?.[key] === 'number' ? stats[key].toLocaleString('en-IN') : '\u2014'}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -140,13 +190,16 @@ export function Landing({ section }) {
               <Download />
             </div>
           </div>
-          <div className="stock land__bill" aria-label="Example bill" role="img">
-            <p className="land__billhead"><strong>Tax invoice</strong><span className="fig">No. 0042</span></p>
-            <p><span>Interior emulsion 20 L</span><span className="fig">3,200.00</span></p>
-            <p><span>Wall primer 10 L</span><span className="fig">1,100.00</span></p>
-            <p className="land__sub"><span>CGST 9%</span><span className="fig">387.00</span></p>
-            <p className="land__sub"><span>SGST 9%</span><span className="fig">387.00</span></p>
-            <p className="land__total"><span>Total</span><span className="fig">&#8377;5,074.00</span></p>
+          <div className="stock land__bill">
+            <div className="land__example" aria-label="Example bill" role="img">
+              <p className="land__billhead"><strong>Tax invoice</strong><span className="fig">No. 0042</span></p>
+              <p><span>Interior emulsion 20 L</span><span className="fig">3,200.00</span></p>
+              <p><span>Wall primer 10 L</span><span className="fig">1,100.00</span></p>
+              <p className="land__sub"><span>CGST 9%</span><span className="fig">387.00</span></p>
+              <p className="land__sub"><span>SGST 9%</span><span className="fig">387.00</span></p>
+              <p className="land__total"><span>Total</span><span className="fig">&#8377;5,074.00</span></p>
+            </div>
+            <Stats />
           </div>
         </section>
 

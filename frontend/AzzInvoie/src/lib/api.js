@@ -44,6 +44,8 @@ export const authApi = {
   logout: () => api('/auth/logout/', { method: 'POST' }),
   me: () => api('/auth/me/'),
 }
+export const statsApi = () => api('/stats/', { auth: false })
+
 export const bizApi = {
   list: (token) => api('/businesses/', { token }),
   save: (biz) => api(`/businesses/${encodeURIComponent(biz.id)}/`, { method: 'PUT', body: biz }),

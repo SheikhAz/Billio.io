@@ -3,7 +3,7 @@ import { Button, Field, Segmented, Select, Icon } from "../components/ui";
 import { GstinLookup } from "../components/GstinLookup";
 import { Modal } from "../components/Modal";
 import { useStore, defaultBiz } from "../store";
-import { go } from "../lib/router";
+import { go, A } from "../lib/router";
 import { authApi, bizApi } from "../lib/api";
 import { checkGstin, STATE_LIST, invoiceNumber } from "../lib/gst";
 
@@ -24,6 +24,20 @@ const SLIDES = [
     text: "Every bill saves on your phone first, so a weak connection at the godown never stops you.",
   },
 ];
+
+// Takes a signed-out visitor to the landing page.
+function BackHome() {
+  return (
+    <A
+      to="/"
+      className="btn btn--bare btn--icon backhome"
+      aria-label="Back to home page"
+      title="Back to home page"
+    >
+      <Icon name="back" />
+    </A>
+  );
+}
 
 function SlideArt({ k }) {
   if (k === "gst")
@@ -93,7 +107,10 @@ export function Onboarding({ loading }) {
   return (
     <div className="onboard wrap">
       <div className="onboard__top">
-        <span className="wordmark">AzzInvoice</span>
+        <div className="backrow">
+          <BackHome />
+          <span className="wordmark">AzzInvoice</span>
+        </div>
         {!last && (
           <button type="button" className="linkbtn" onClick={done}>
             Skip
@@ -194,7 +211,10 @@ export function Auth({ mode }) {
   return (
     <div className="signin wrap">
       <header className="signin__slip">
-        <span className="wordmark">AzzInvoice</span>
+        <div className="backrow">
+          <BackHome />
+          <span className="wordmark">AzzInvoice</span>
+        </div>
         <div>
           <h1>{signup ? "Create your account" : "Welcome back"}</h1>
           <p>
